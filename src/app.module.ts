@@ -3,6 +3,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AppConfigModule } from './config/app-config.module.js';
 import type { CustomConfig } from './config/base-config.js';
 import { HelperModule } from './modules/helper/helper.module.js';
+import { isTokenHelperEnabled } from './modules/helper/helper-env.js';
 import { EventModule } from './modules/event/event.module.js';
 import { GrpcClientModule } from './grpc/grpc-client.module.js';
 import { GrpcInternalInterceptor } from '@volontariapp/auth';
@@ -12,7 +13,6 @@ import { UserModule } from './modules/user/user.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
 import { PublicFileUrlModule } from './modules/storage/public-file-url.module.js';
 import { AuthModule } from '@volontariapp/auth';
-import { NodeEnv } from '@volontariapp/config';
 import { HealthModule } from './modules/health/health.module.js';
 import { WsProxyModule } from './modules/ws-proxy/ws-proxy.module.js';
 import { SystemModule } from './modules/system/system.module.js';
@@ -52,7 +52,7 @@ export class AppModule {
       SystemModule,
     ];
 
-    if (config.nodeEnv !== NodeEnv.TEST) {
+    if (isTokenHelperEnabled(config.nodeEnv)) {
       imports.push(HelperModule);
     }
 
