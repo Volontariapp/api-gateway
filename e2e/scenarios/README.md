@@ -13,11 +13,19 @@ checkouts), `git grep origin/main` of the named repos is the source.
 
 ## Stacks
 
-| Stack                                                             | Runners on top of the ms-*, api-gateway and databases                                   |
-| :---------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
-| **Now** (ci-tools `main`)                                         | outbox-user, outbox-social, post-processor-social, ws-service                           |
-| **Lot 2** (ci-tools `feat/e2e-lot2-event-post`, work in progress) | Now + outbox-event, outbox-post, outbox-ranking, post-processor-ranking, worker-ranking |
-| **More**                                                          | each row names what is missing                                                          |
+The "Testable" columns below name the stack each event needed when this catalogue was written:
+
+| Stack     | Runners on top of the ms-*, api-gateway and databases (as of 2026-11-04)                |
+| :-------- | :-------------------------------------------------------------------------------------- |
+| **Now**   | outbox-user, outbox-social, post-processor-social, ws-service                           |
+| **Lot 2** | Now + outbox-event, outbox-post, outbox-ranking, post-processor-ranking, worker-ranking |
+| **More**  | each row names what is missing                                                          |
+
+Re-checked on 2026-12-02: the `docker-compose.yml` of ci-tools `main` now starts every runner named
+in this file (outbox-user, -social, -event, -post, -ranking, -storage, -ws; post-processor-social,
+-ranking, -post, -event, -storage, -user; worker-ranking, worker-storage) plus toxiproxy. "Lot 2" and
+"More" rows are therefore no longer blocked by a missing runner; the rows themselves were not
+re-audited one by one.
 
 ws-service runs with `NODE_ENV=test` in the stack: `GatherReaperService` is disabled
 (`ws-service/src/core/services/gather-reaper.service.ts:44`), so an incomplete gather stays
@@ -76,7 +84,7 @@ at all, never a `*_failed` one.
 | `post_event.deleted_success` / `post_event.deleted_failed`                                                 | **none found** (analyze_impact: 0 in 16 roots; git grep post-processors-runner)                                                                                   | none since ws-service#50 (the EVENT_DELETION gather no longer waits for it)                                                                     | none                                                                          | Not testable (no emitter)                                          | none                                                                   |
 | `user_post.deleted` / `user_post.deletion_failed`                                                          | post-processor-post (`user-deleted.post-processor.ts:66`, `:143`)                                                                                                 | ws-service USER_DELETION gather                                                                                                                 | user's posts gone                                                             | Full stack (success); failure not testable without fault injection | user-deletion                                                          |
 
-## Social events (`SocialEventMessagingType`, 16)
+## Social events (`SocialEventMessagingType`, 17)
 
 | Event                                                         | Producer                                                                                                      | Consumers                                                                | Observable                         | Testable                                   | Scenario                              |
 | :------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------- | :--------------------------------- | :----------------------------------------- | :------------------------------------ |
@@ -88,6 +96,7 @@ at all, never a `*_failed` one.
 | `post_social.created` / `post_social.deleted` (+ `_failed`)   | post-processor-social (`posts/post-created.post-processor.ts:116`, `posts/post-deleted.post-processor.ts:81`) | ws-service POST_* gathers                                                | WS `post.created` / `post.deleted` | Lot 2                                      | post                                  |
 | `event_social.creation_failed`, `user_social.creation_failed` | **no emitter found** in post-processors-runner (git grep origin/main)                                         | ws-service gathers                                                       | none                               | Not testable                               | none                                  |
 | `event_social.wished` / `unwished`                            | `domain-social/.../participation.service.ts:276`, `:322`                                                      | post-processor-ranking, post-processor-user (badge)                      | `GET /events/wished/me`; no WS     | Now (REST); More: post-processor-user      | social: wish, idempotent wish, unwish |
+| `event_social.attendance_set` (added after 2026-11-04) | `domain-social/.../participation.service.ts:398` | ws-service (`EventAttendanceSetPostProcessor`); no consumer found in post-processors-runner (git grep origin/main) | WS to each checked or unchecked participant | Now (no scenario yet) | none |
 
 ## Storage, ranking and common events (9)
 
@@ -100,7 +109,8 @@ at all, never a `*_failed` one.
 
 ## Totals
 
-72 event types: 12 user, 21 event, 14 post, 16 social, 5 storage, 2 ranking, 2 common.
+73 event types: 12 user, 21 event, 14 post, 17 social, 5 storage, 2 ranking, 2 common. The status table below
+counts the 72 types of 2026-11-04 and does not include `event_social.attendance_set`.
 
 | Status                       | Count | Events                                                                                                                                                                                                                                                                                                                             |
 | :--------------------------- | :---- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
